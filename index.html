@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GameLog</title>
+  <meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F4F5" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GameLog">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Vista principal: lista activa -->
+  <main id="vista-lista" class="vista">
+    <header class="encabezado">
+      <h1 id="titulo-lista">Por jugar</h1>
+      <button id="btn-agregar" class="btn-redondo" aria-label="Agregar juego">
+        <svg class="ico"><use href="#i-plus"/></svg>
+      </button>
+    </header>
+
+    <div class="buscador">
+      <svg class="ico ico-sm"><use href="#i-search"/></svg>
+      <input id="buscar" type="search" placeholder="Buscar" autocomplete="off">
+    </div>
+
+    <div class="filtros">
+      <select id="f-estado" aria-label="Filtrar por estado">
+        <option value="">Estado</option>
+      </select>
+      <select id="f-ubicacion" aria-label="Filtrar por ubicación">
+        <option value="">Ubicación</option>
+      </select>
+      <select id="f-plataforma" aria-label="Filtrar por plataforma">
+        <option value="">Plataforma</option>
+      </select>
+      <select id="f-orden" aria-label="Ordenar">
+        <option value="nombre">A–Z</option>
+        <option value="anio">Año</option>
+        <option value="tamano">Tamaño</option>
+        <option value="calificacion">Calificación</option>
+        <option value="reciente">Recientes</option>
+      </select>
+    </div>
+
+    <div id="espacio" class="espacio"></div>
+
+    <section id="cuadricula" class="cuadricula"></section>
+
+    <div id="vacio" class="vacio" hidden>
+      <p class="vacio-titulo">Agrega tu primer juego</p>
+      <p class="vacio-texto">Toca + para empezar esta lista.</p>
+    </div>
+  </main>
+
+  <!-- Ficha del juego -->
+  <section id="vista-ficha" class="hoja" hidden>
+    <header class="hoja-barra">
+      <button id="ficha-volver" class="btn-icono" aria-label="Volver">
+        <svg class="ico"><use href="#i-back"/></svg>
+      </button>
+      <div class="hoja-acciones">
+        <button id="ficha-editar" class="btn-icono" aria-label="Editar">
+          <svg class="ico"><use href="#i-edit"/></svg>
+        </button>
+        <button id="ficha-borrar" class="btn-icono peligro" aria-label="Borrar">
+          <svg class="ico"><use href="#i-trash"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="hoja-contenido">
+      <div id="ficha-portada" class="ficha-portada"></div>
+      <h2 id="ficha-nombre" class="ficha-nombre"></h2>
+      <p id="ficha-sub" class="ficha-sub"></p>
+      <div id="ficha-estados" class="estados" role="radiogroup" aria-label="Estado"></div>
+      <div id="ficha-estrellas" class="estrellas" aria-label="Calificación"></div>
+      <dl id="ficha-datos" class="datos"></dl>
+    </div>
+  </section>
+
+  <!-- Formulario agregar / editar -->
+  <section id="vista-form" class="hoja" hidden>
+    <header class="hoja-barra">
+      <button id="form-cancelar" class="btn-texto">Cancelar</button>
+      <span id="form-titulo" class="hoja-titulo">Nuevo juego</span>
+      <button id="form-guardar" class="btn-texto acento">Guardar</button>
+    </header>
+    <form id="formulario" class="hoja-contenido form" novalidate>
+      <div class="portada-buscador">
+        <div id="form-portada" class="form-portada"></div>
+        <div class="portada-acciones">
+          <p id="portada-estado" class="portada-estado">Escribe el nombre para buscar la portada.</p>
+          <div class="portada-botones">
+            <button type="button" id="portada-otra" class="btn-chico">Otra</button>
+            <button type="button" id="portada-quitar" class="btn-chico">Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="campo">Nombre
+        <input id="c-nombre" type="text" required autocomplete="off">
+        <span id="err-nombre" class="error" hidden>Escribe el nombre del juego.</span>
+      </label>
+      <label class="campo">Lista
+        <select id="c-lista"></select>
+      </label>
+      <div class="fila">
+        <label class="campo">Plataforma
+          <input id="c-plataforma" type="text" list="lista-plataformas" autocomplete="off">
+        </label>
+        <label class="campo">Año
+          <input id="c-anio" type="number" inputmode="numeric" min="1970" max="2100">
+        </label>
+      </div>
+      <label class="campo">Género
+        <input id="c-genero" type="text" autocomplete="off">
+      </label>
+      <div class="fila">
+        <label class="campo">Estado
+          <select id="c-estado"></select>
+        </label>
+        <label class="campo">Ubicación
+          <select id="c-ubicacion"></select>
+        </label>
+      </div>
+      <div class="fila">
+        <label class="campo">Tamaño (GB)
+          <input id="c-tamano" type="number" inputmode="decimal" step="0.1" min="0">
+        </label>
+        <label class="campo">Calificación
+          <select id="c-calificacion">
+            <option value="0">Sin calificar</option>
+            <option value="1">★</option>
+            <option value="2">★★</option>
+            <option value="3">★★★</option>
+            <option value="4">★★★★</option>
+            <option value="5">★★★★★</option>
+          </select>
+        </label>
+      </div>
+      <label class="campo">Ruta
+        <input id="c-ruta" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="campo">Proton
+        <input id="c-proton" type="text" autocomplete="off">
+      </label>
+      <label class="campo">Arreglos (Protontricks)
+        <textarea id="c-arreglos" rows="2"></textarea>
+      </label>
+      <label class="campo">Mods
+        <textarea id="c-mods" rows="2"></textarea>
+      </label>
+      <label class="campo">Notas
+        <textarea id="c-notas" rows="3"></textarea>
+      </label>
+      <datalist id="lista-plataformas"></datalist>
+    </form>
+  </section>
+
+  <!-- Barra de pestañas -->
+  <nav class="pestanas" aria-label="Listas">
+    <button class="pestana" data-lista="porJugar">
+      <svg class="ico"><use href="#i-list"/></svg><span>Por jugar</span>
+    </button>
+    <button class="pestana" data-lista="descargados">
+      <svg class="ico"><use href="#i-download"/></svg><span>Descargados</span>
+    </button>
+    <button class="pestana" data-lista="deck">
+      <svg class="ico"><use href="#i-pad"/></svg><span>Steam Deck</span>
+    </button>
+  </nav>
+
+  <!-- Íconos (locales para funcionar sin conexión) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5 5-5M12 4v12"/></symbol>
+      <symbol id="i-pad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="app.js"></script>
+</body>
+</html>
