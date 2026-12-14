@@ -520,6 +520,61 @@ function anioDe(ent) {
   return anios.length ? Math.min(...anios) : '';
 }
 
+/* Tamaño del juego (P3575 en Wikidata), con la plataforma si la indica */
+const FACTOR_BYTES = { '': 1, kilo: 1e3, mega: 1e6, giga: 1e9, tera: 1e12, kibi: 2 ** 10, mebi: 2 ** 20, gibi: 2 ** 30, tebi: 2 ** 40 };
+
+function qidDeUnidad(unidad) {
+  const m = /(Q\d+)$/.exec(unidad || '');
+  return m ? m[1] : '';
+}
+
+function reclamosTamano(ent) {
+  return ((ent.claims && ent.claims.P3575) || []).filter(
+    (c) => c.rank !== 'deprecated' && c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value
+  );
+}
+
+function idsRelacionadosTamano(ent) {
+  const ids = [];
+  for (const c of reclamosTamano(ent)) {
+    const u = qidDeUnidad(c.mainsnak.datavalue.value.unit);
+    if (u) ids.push(u);
+    for (const q of (c.qualifiers && c.qualifiers.P400) || []) {
+      if (q.datavalue && q.datavalue.value && q.datavalue.value.id) ids.push(q.datavalue.value.id);
+    }
+  }
+  return ids;
+}
+
+function tamanosDe(ent, nombres) {
+  const res = [];
+  for (const c of reclamosTamano(ent)) {
+    const v = c.mainsnak.datavalue.value;
+    const unidad = nombres[qidDeUnidad(v.unit)];
+    const nombreUnidad = ((unidad && unidad.labels && unidad.labels.en) || {}).value || '';
+    const m = /^(kilo|mega|giga|tera|kibi|mebi|gibi|tebi)?byte$/i.exec(nombreUnidad.trim());
+    const cantidad = parseFloat(v.amount);
+    if (!m || !(cantidad > 0)) continue;
+    const gb = (cantidad * FACTOR_BYTES[(m[1] || '').toLowerCase()]) / 1e9;
+    if (gb < 0.05) continue; // menos de 50 MB: casi siempre son juegos viejos o datos raros
+    const plataformas = ((c.qualifiers && c.qualifiers.P400) || [])
+      .map((q) => q.datavalue && q.datavalue.value && etiqueta(nombres[q.datavalue.value.id]))
+      .filter(Boolean);
+    res.push({ gb: Math.round(gb * 10) / 10, plataformas });
+  }
+  return res;
+}
+
+/* Elige el tamaño para la plataforma escrita; si no hay uno específico, el general o el mayor */
+function tamanoPara(c, plataforma) {
+  const lista = (c && c.tamanos) || [];
+  if (!lista.length) return '';
+  const exacto = plataforma && lista.find((t) => t.plataformas.some((p) => p.toLowerCase() === plataforma.trim().toLowerCase()));
+  if (exacto) return exacto.gb;
+  const generales = lista.filter((t) => !t.plataformas.length);
+  return Math.max(...(generales.length ? generales : lista).map((t) => t.gb));
+}
+
 function etiqueta(ent) {
   if (!ent || !ent.labels) return '';
   return (ent.labels.es || ent.labels.en || {}).value || '';
@@ -565,6 +620,7 @@ async function buscarPortadas(nombre) {
     const relacionados = new Set();
     for (const p of juegosEncontrados) {
       for (const prop of ['P136', 'P178', 'P400']) idsDe(ents[p.qid], prop).forEach((x) => relacionados.add(x));
+      idsRelacionadosTamano(ents[p.qid]).forEach((x) => relacionados.add(x));
     }
     const nombres = relacionados.size ? await entidadesWikidata([...relacionados], 'labels') : {};
     if (id !== busquedaId) return;
@@ -582,6 +638,7 @@ async function buscarPortadas(nombre) {
         genero: lista('P136', 3).join(', '),
         desarrollador: lista('P178', 3).join(', '),
         plataformas: lista('P400', 20),
+        tamanos: tamanosDe(ent, nombres),
         descripcion: null
       };
     });
@@ -620,6 +677,7 @@ async function aplicarCandidato(id) {
   ponerAuto('c-anio', c.anio);
   ponerAuto('c-genero', c.genero);
   ponerAuto('c-desarrollador', c.desarrollador);
+  ponerAuto('c-tamano', tamanoPara(c, $('c-plataforma').value));
   pintarPlataformas(c.plataformas);
   pintarPortadaForm(c.titulo + pos);
 
@@ -660,6 +718,8 @@ function pintarPlataformas(lista) {
     if ($('c-plataforma').value === p) b.classList.add('sel');
     b.addEventListener('click', () => {
       $('c-plataforma').value = p;
+      const actual = candidatos[indiceCandidato];
+      if (actual && !actual.original) ponerAuto('c-tamano', tamanoPara(actual, p));
       cont.querySelectorAll('.chip').forEach((x) => x.classList.toggle('sel', x === b));
     });
     cont.appendChild(b);
