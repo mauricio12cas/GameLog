@@ -122,8 +122,101 @@ function prepararFiltros() {
   conservar($('f-ubicacion'), () => llenarSelect($('f-ubicacion'), ubicaciones, 'Ubicación'));
   conservar($('f-plataforma'), () => llenarSelect($('f-plataforma'), plataformas, 'Plataforma'));
 
-  for (const id of ['f-estado', 'f-ubicacion', 'f-plataforma']) {
-    $(id).classList.toggle('activo', !!$(id).value);
+  pintarFiltros();
+}
+
+/* ===== Selectores tipo app (reemplazan las listas desplegables de Safari) ===== */
+const FILTROS = ['f-estado', 'f-plataforma', 'f-ubicacion', 'f-orden'];
+let filtroAbierto = null;
+
+function crearChip(texto, seleccionado, alTocar) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip-op' + (seleccionado ? ' sel' : '');
+  b.setAttribute('aria-pressed', seleccionado ? 'true' : 'false');
+  b.textContent = texto;
+  b.addEventListener('click', alTocar);
+  return b;
+}
+
+function elegirEn(select, valor) {
+  select.value = valor;
+  select.dispatchEvent(new Event('change'));
+}
+
+function textoOpcion(select) {
+  const o = select.options[select.selectedIndex];
+  return o ? o.textContent : '';
+}
+
+/* Botones de filtro y el panel que se abre debajo */
+function pintarFiltros() {
+  const cont = $('filtros-botones');
+  cont.textContent = '';
+  for (const id of FILTROS) {
+    const sel = $(id);
+    const esOrden = id === 'f-orden';
+    const activo = !esOrden && !!sel.value;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pildora' + (activo ? ' activo' : '') + (filtroAbierto === id ? ' abierto' : '');
+    b.setAttribute('aria-expanded', filtroAbierto === id ? 'true' : 'false');
+    const t = document.createElement('span');
+    t.textContent = esOrden ? 'Orden: ' + textoOpcion(sel) : activo ? textoOpcion(sel) : sel.options[0].textContent;
+    const flecha = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    flecha.setAttribute('class', 'ico flecha');
+    flecha.innerHTML = '<use href="#i-chevron"/>';
+    b.append(t, flecha);
+    b.addEventListener('click', () => {
+      filtroAbierto = filtroAbierto === id ? null : id;
+      pintarFiltros();
+    });
+    cont.appendChild(b);
+  }
+  pintarPanelFiltro();
+}
+
+function pintarPanelFiltro() {
+  const panel = $('panel-filtro');
+  const id = filtroAbierto;
+  panel.hidden = !id;
+  if (!id) return;
+  const sel = $(id);
+  const esOrden = id === 'f-orden';
+  $('panel-titulo').textContent = esOrden ? 'Ordenar por' : sel.options[0].textContent;
+  const cont = $('panel-opciones');
+  cont.textContent = '';
+  [...sel.options].forEach((o, i) => {
+    const texto = !esOrden && i === 0 ? 'Todos' : o.textContent;
+    cont.appendChild(crearChip(texto, sel.value === o.value, () => elegirEn(sel, o.value)));
+  });
+  $('panel-restablecer').hidden = esOrden ? sel.value === 'nombre' : !sel.value;
+}
+
+function restablecerFiltro() {
+  if (!filtroAbierto) return;
+  elegirEn($(filtroAbierto), filtroAbierto === 'f-orden' ? 'nombre' : '');
+}
+
+/* En el formulario: cada lista se muestra como botones siempre visibles */
+const SELECTORES_FORM = ['c-lista', 'c-estado', 'c-ubicacion', 'c-calificacion'];
+
+function pintarSelectorForm(id) {
+  const sel = $(id);
+  let cont = sel.nextElementSibling;
+  if (!cont || !cont.classList.contains('opciones')) {
+    cont = document.createElement('div');
+    cont.className = 'opciones';
+    cont.setAttribute('role', 'group');
+    sel.after(cont);
+    sel.hidden = true;
+  }
+  cont.textContent = '';
+  for (const o of sel.options) {
+    cont.appendChild(crearChip(o.textContent, sel.value === o.value, () => {
+      sel.value = o.value;
+      pintarSelectorForm(id);
+    }));
   }
 }
 
@@ -247,6 +340,8 @@ function cambiarLista(lista) {
   $('f-estado').value = '';
   $('f-ubicacion').value = '';
   $('f-plataforma').value = '';
+  $('f-orden').value = 'nombre';
+  filtroAbierto = null;
   pintarLista();
   window.scrollTo(0, 0);
 }
@@ -381,6 +476,7 @@ function abrirForm(id) {
   $('c-notas').value = j ? j.notas || '' : '';
   $('c-desarrollador').value = j ? j.desarrollador || '' : '';
   $('c-descripcion').value = j ? j.descripcion || '' : '';
+  SELECTORES_FORM.forEach(pintarSelectorForm);
   pintarPlataformas([]);
   autollenado = {};
 
@@ -761,7 +857,8 @@ function precargarPortada(url) {
 document.querySelectorAll('.pestana').forEach((p) => p.addEventListener('click', () => cambiarLista(p.dataset.lista)));
 $('btn-agregar').addEventListener('click', () => abrirForm(null));
 $('buscar').addEventListener('input', pintarLista);
-for (const id of ['f-estado', 'f-ubicacion', 'f-plataforma', 'f-orden']) $(id).addEventListener('change', pintarLista);
+for (const id of FILTROS) $(id).addEventListener('change', pintarLista);
+$('panel-restablecer').addEventListener('click', restablecerFiltro);
 
 $('ficha-volver').addEventListener('click', cerrarFicha);
 $('ficha-editar').addEventListener('click', () => abrirForm(juegoAbierto));

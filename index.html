@@ -31,7 +31,15 @@
       <input id="buscar" type="search" placeholder="Buscar" autocomplete="off">
     </div>
 
-    <div class="filtros">
+    <div id="filtros-botones" class="filtros"></div>
+    <div id="panel-filtro" class="panel-filtro" hidden>
+      <div class="panel-cabeza">
+        <span id="panel-titulo" class="panel-titulo"></span>
+        <button type="button" id="panel-restablecer" class="btn-texto acento chico">Restablecer</button>
+      </div>
+      <div id="panel-opciones" class="opciones"></div>
+    </div>
+    <div class="selects-ocultos" hidden>
       <select id="f-estado" aria-label="Filtrar por estado">
         <option value="">Estado</option>
       </select>
@@ -109,9 +117,9 @@
         <input id="c-nombre" type="text" required autocomplete="off">
         <span id="err-nombre" class="error" hidden>Escribe el nombre del juego.</span>
       </label>
-      <label class="campo">Lista
+      <div class="campo">Lista
         <select id="c-lista"></select>
-      </label>
+      </div>
       <div class="fila">
         <label class="campo">Plataforma
           <input id="c-plataforma" type="text" list="lista-plataformas" autocomplete="off">
@@ -130,19 +138,16 @@
       <label class="campo">Descripción
         <textarea id="c-descripcion" rows="4"></textarea>
       </label>
-      <div class="fila">
-        <label class="campo">Estado
-          <select id="c-estado"></select>
-        </label>
-        <label class="campo">Ubicación
-          <select id="c-ubicacion"></select>
-        </label>
+      <div class="campo">Estado
+        <select id="c-estado"></select>
       </div>
-      <div class="fila">
-        <label class="campo">Tamaño (GB)
-          <input id="c-tamano" type="number" inputmode="decimal" step="0.1" min="0">
-        </label>
-        <label class="campo">Calificación
+      <div class="campo">Ubicación
+        <select id="c-ubicacion"></select>
+      </div>
+      <label class="campo">Tamaño (GB)
+        <input id="c-tamano" type="number" inputmode="decimal" step="0.1" min="0">
+      </label>
+      <div class="campo">Calificación
           <select id="c-calificacion">
             <option value="0">Sin calificar</option>
             <option value="1">★</option>
@@ -151,7 +156,6 @@
             <option value="4">★★★★</option>
             <option value="5">★★★★★</option>
           </select>
-        </label>
       </div>
       <label class="campo">Ruta
         <input id="c-ruta" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -188,6 +192,7 @@
   <!-- Íconos (locales para funcionar sin conexión) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>

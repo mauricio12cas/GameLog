@@ -1,5 +1,5 @@
 /* GameLog — service worker: funciona sin conexión y guarda las portadas */
-const VERSION = 'gamelog-v3';
+const VERSION = 'gamelog-v4';
 const CACHE_APP = VERSION + '-app';
 const CACHE_PORTADAS = 'gamelog-portadas';
 const ARCHIVOS = [

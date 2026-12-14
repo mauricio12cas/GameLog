@@ -96,13 +96,42 @@ button { cursor: pointer; }
   scrollbar-width: none;
 }
 .filtros::-webkit-scrollbar { display: none; }
-.filtros select {
-  appearance: none; -webkit-appearance: none;
+.pildora {
+  display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+  height: 34px; padding: 0 12px; border-radius: 999px;
   background: var(--superficie); border: 1px solid var(--borde);
-  border-radius: 999px; padding: 6px 14px; font-size: 13px;
-  color: var(--texto-2); flex-shrink: 0;
+  font-size: 13px; color: var(--texto-2); white-space: nowrap;
 }
-.filtros select.activo { border-color: var(--acento); color: var(--acento-texto); }
+.pildora .flecha { width: 12px; height: 12px; stroke-width: 2.4; transition: transform 0.2s ease; }
+.pildora.activo, .pildora.abierto {
+  border-color: var(--acento); color: var(--acento-texto);
+  background: color-mix(in srgb, var(--acento) 14%, var(--superficie));
+}
+.pildora.abierto .flecha { transform: rotate(180deg); }
+
+/* Panel que se abre debajo de los filtros */
+.panel-filtro {
+  margin-top: 10px; padding: 12px 14px 14px;
+  background: var(--superficie); border-radius: 16px;
+  animation: desplegar 0.18s ease;
+}
+@keyframes desplegar { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.panel-cabeza { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-bottom: 8px; }
+.panel-titulo { font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--texto-2); }
+.btn-texto.chico { font-size: 13px; padding: 4px 0; }
+
+/* Opciones como botones (filtros y formulario) */
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-op {
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--borde); background: var(--superficie-2);
+  font-size: 14px; color: var(--texto);
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.chip-op:active { transform: scale(0.96); }
+.chip-op.sel { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+.campo .opciones .chip-op { background: var(--superficie); }
+.campo .opciones .chip-op.sel { background: var(--acento); }
 
 .espacio {
   display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px;
@@ -284,3 +313,9 @@ button { cursor: pointer; }
 }
 .chip.sel { background: var(--acento); border-color: var(--acento); color: #fff; }
 .ficha-desc { color: var(--texto-2); font-size: 14px; line-height: 1.5; margin: 14px 0 0; }
+
+/* Sensación de app: sin selección de texto ni menús de Safari al tocar botones */
+button, .pildora, .chip, .chip-op, .pestana { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+html, body { overscroll-behavior-y: none; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }

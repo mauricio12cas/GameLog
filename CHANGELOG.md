@@ -1,5 +1,12 @@
 # Changelog — GameLog
 
+## v4 · 2026-12-14 — Listas como app (propuesta C)
+
+- **Filtros:** Estado, Plataforma, Ubicación y Orden son botones redondos. Al tocar uno se abre debajo un panel con todas las opciones como botones, con "Restablecer". Ya no aparece la lista de Safari.
+- **Formulario:** Lista, Estado, Ubicación y Calificación se eligen tocando botones siempre visibles, en vez de listas desplegables.
+- **Sensación de app:** los botones no seleccionan texto ni abren menús de Safari al mantenerlos presionados, la pantalla no rebota al llegar al borde y los campos de número no muestran flechas.
+- La caché de la app pasa a `gamelog-v4`.
+
 ## v3 · 2026-12-14 — Tamaño del juego automático
 
 - Al buscar un juego, la app llena sola el campo **Tamaño (GB)** con el dato de Wikidata ("tamaño de los datos").
