@@ -1,0 +1,16 @@
+# Changelog — GameLog
+
+## v2 · 2026-12-14 — Autocompletar datos del juego
+
+Al escribir el nombre de un juego, la app llena sola el año, el género, el desarrollador y una descripción corta (3 oraciones, en español cuando existe). Los datos salen de Wikipedia y Wikidata, sin clave de API.
+
+- **Reemplaza todo:** si encuentra un dato, sustituye lo que hubiera en ese campo.
+- **Plataforma:** debajo del campo aparecen como botones las plataformas encontradas (Microsoft Windows, PlayStation 4, Nintendo Switch…) para tocar la tuya. También se puede escribir a mano.
+- **Botón "Otra":** cambia la portada y los datos juntos, y muestra qué juego eligió, por ejemplo "The Witcher 3: Wild Hunt (1 de 2)". Si el siguiente resultado no tiene algún dato, ese campo se vacía en lugar de quedarse con el del juego anterior.
+- **Solo videojuegos:** se descartan las páginas que no son de un juego (series, libros, personajes).
+- **Ficha:** muestra la descripción debajo del título y el desarrollador en los datos. La búsqueda de la lista también encuentra juegos por desarrollador.
+- **Actualización:** la caché de la app pasa a `gamelog-v2`, así que el iPhone toma la nueva versión la siguiente vez que se abra con internet.
+
+## v1
+
+- Versión inicial: lista de juegos, ficha, portadas automáticas y uso sin conexión (PWA).

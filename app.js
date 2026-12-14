@@ -139,7 +139,7 @@ function filtrados() {
     if (ubi && j.ubicacion !== ubi) return false;
     if (pla && j.plataforma !== pla) return false;
     if (texto) {
-      const pajar = [j.nombre, j.plataforma, j.genero, j.notas, j.ruta, j.mods].join(' ').toLowerCase();
+      const pajar = [j.nombre, j.plataforma, j.genero, j.desarrollador, j.notas, j.ruta, j.mods].join(' ').toLowerCase();
       if (!pajar.includes(texto)) return false;
     }
     return true;
@@ -265,6 +265,8 @@ function pintarFicha(j) {
   pintarPortada($('ficha-portada'), j.nombre, j.portada);
   $('ficha-nombre').textContent = j.nombre;
   $('ficha-sub').textContent = [j.plataforma, j.genero, j.anio].filter(Boolean).join(' · ') || LISTAS[j.lista];
+  $('ficha-desc').textContent = j.descripcion || '';
+  $('ficha-desc').hidden = !j.descripcion;
 
   // Estados
   const cont = $('ficha-estados');
@@ -305,6 +307,7 @@ function pintarFicha(j) {
   const dl = $('ficha-datos');
   dl.textContent = '';
   const filas = [
+    ['Desarrollador', j.desarrollador],
     ['Lista', LISTAS[j.lista]],
     ['Ubicación', j.ubicacion],
     ['Tamaño', j.tamano ? formatoGB(j.tamano) : ''],
@@ -376,14 +379,18 @@ function abrirForm(id) {
   $('c-arreglos').value = j ? j.arreglos || '' : '';
   $('c-mods').value = j ? j.mods || '' : '';
   $('c-notas').value = j ? j.notas || '' : '';
+  $('c-desarrollador').value = j ? j.desarrollador || '' : '';
+  $('c-descripcion').value = j ? j.descripcion || '' : '';
+  pintarPlataformas([]);
+  autollenado = {};
 
   $('c-nombre').classList.remove('invalido');
   $('err-nombre').hidden = true;
 
   portadaForm = j ? j.portada || '' : '';
-  candidatos = portadaForm ? [portadaForm] : [];
+  candidatos = [];
   indiceCandidato = 0;
-  pintarPortadaForm(portadaForm ? 'Portada guardada.' : 'Escribe el nombre para buscar la portada.');
+  pintarPortadaForm(portadaForm ? 'Portada guardada.' : 'Escribe el nombre para buscar la portada y la información.');
 
   $('vista-form').hidden = false;
   $('vista-form').scrollTop = 0;
@@ -426,6 +433,8 @@ function guardarForm() {
     arreglos: $('c-arreglos').value.trim(),
     mods: $('c-mods').value.trim(),
     notas: $('c-notas').value.trim(),
+    desarrollador: $('c-desarrollador').value.trim(),
+    descripcion: $('c-descripcion').value.trim(),
     portada: portadaForm
   };
 
@@ -447,7 +456,9 @@ function guardarForm() {
   if (veniaDeFicha) abrirFicha(id);
 }
 
-/* ===== Buscador de portadas (Wikipedia, sin clave) ===== */
+/* ===== Buscador de portadas e información (Wikipedia + Wikidata, sin clave) ===== */
+const Q_VIDEOJUEGO = 'Q7889';
+
 function pintarPortadaForm(mensaje) {
   pintarPortada($('form-portada'), $('c-nombre').value.trim() || '?', portadaForm);
   $('portada-estado').textContent = mensaje;
@@ -455,71 +466,203 @@ function pintarPortadaForm(mensaje) {
   $('portada-quitar').disabled = !portadaForm;
 }
 
+async function pedirJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/* Busca páginas de Wikipedia: título, imagen y su id de Wikidata */
 async function buscarEnWikipedia(idioma, consulta) {
   const params = new URLSearchParams({
-    action: 'query',
-    format: 'json',
-    origin: '*',
-    generator: 'search',
-    gsrsearch: consulta,
-    gsrlimit: '8',
-    gsrnamespace: '0',
-    prop: 'pageimages',
-    piprop: 'thumbnail',
-    pithumbsize: '600',
-    pilicense: 'any'
+    action: 'query', format: 'json', origin: '*',
+    generator: 'search', gsrsearch: consulta, gsrlimit: '8', gsrnamespace: '0',
+    prop: 'pageimages|pageprops', piprop: 'thumbnail', pithumbsize: '600', pilicense: 'any',
+    ppprop: 'wikibase_item'
   });
-  const r = await fetch(`https://${idioma}.wikipedia.org/w/api.php?${params}`);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const datos = await r.json();
-  const paginas = Object.values((datos.query && datos.query.pages) || {});
-  return paginas
-    .filter((p) => p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source))
+  const datos = await pedirJSON(`https://${idioma}.wikipedia.org/w/api.php?${params}`);
+  return Object.values((datos.query && datos.query.pages) || {})
     .sort((a, b) => a.index - b.index)
-    .map((p) => p.thumbnail.source);
+    .map((p) => ({
+      titulo: p.title,
+      qid: p.pageprops && p.pageprops.wikibase_item,
+      img: p.thumbnail && p.thumbnail.source && !/\.svg/i.test(p.thumbnail.source) ? p.thumbnail.source : ''
+    }))
+    .filter((c) => c.qid);
+}
+
+/* Trae entidades de Wikidata en grupos de 50 */
+async function entidadesWikidata(ids, props) {
+  const res = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    const params = new URLSearchParams({
+      action: 'wbgetentities', format: 'json', origin: '*',
+      ids: ids.slice(i, i + 50).join('|'), props, languages: 'es|en', sitefilter: 'eswiki|enwiki'
+    });
+    const datos = await pedirJSON(`https://www.wikidata.org/w/api.php?${params}`);
+    Object.assign(res, datos.entities || {});
+  }
+  return res;
+}
+
+function idsDe(ent, prop) {
+  return ((ent.claims && ent.claims[prop]) || [])
+    .map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id)
+    .filter(Boolean);
+}
+
+function anioDe(ent) {
+  const anios = ((ent.claims && ent.claims.P577) || [])
+    .map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.time)
+    .filter(Boolean)
+    .map((t) => parseInt(t.slice(1, 5), 10))
+    .filter((n) => n > 1950);
+  return anios.length ? Math.min(...anios) : '';
+}
+
+function etiqueta(ent) {
+  if (!ent || !ent.labels) return '';
+  return (ent.labels.es || ent.labels.en || {}).value || '';
+}
+
+/* Resumen corto de Wikipedia (español si existe) */
+async function resumenDe(info) {
+  if (!info.pagina) return '';
+  const params = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', prop: 'extracts',
+    exintro: '1', explaintext: '1', exsentences: '3', redirects: '1', titles: info.pagina.titulo
+  });
+  const datos = await pedirJSON(`https://${info.pagina.idioma}.wikipedia.org/w/api.php?${params}`);
+  const p = Object.values((datos.query && datos.query.pages) || {})[0];
+  return p && p.extract ? p.extract.replace(/\s+/g, ' ').trim() : '';
 }
 
 async function buscarPortadas(nombre) {
   const id = ++busquedaId;
   if (!navigator.onLine) {
-    candidatos = portadaForm ? [portadaForm] : [];
-    pintarPortadaForm('Sin conexión. Busca la portada cuando tengas internet.');
+    pintarPortadaForm('Sin conexión. La portada y la información se buscan cuando tengas internet.');
     return;
   }
-  pintarPortadaForm('Buscando portada…');
+  pintarPortadaForm('Buscando portada e información…');
 
-  const consultas = [
-    ['en', `${nombre} video game`],
-    ['es', `${nombre} videojuego`],
-    ['en', nombre]
-  ];
-  const encontrados = [];
+  const consultas = [['en', `${nombre} video game`], ['es', `${nombre} videojuego`], ['en', nombre]];
+  const paginas = [];
   try {
     for (const [idioma, consulta] of consultas) {
-      const urls = await buscarEnWikipedia(idioma, consulta);
-      if (id !== busquedaId) return; // llegó una búsqueda más nueva
-      for (const u of urls) if (!encontrados.includes(u)) encontrados.push(u);
-      if (encontrados.length >= 3) break;
+      const encontradas = await buscarEnWikipedia(idioma, consulta);
+      if (id !== busquedaId) return;
+      for (const c of encontradas) if (!paginas.some((x) => x.qid === c.qid)) paginas.push(c);
+      if (paginas.length >= 8) break;
     }
+
+    // Datos de cada página en Wikidata; se quedan solo los videojuegos
+    const ents = await entidadesWikidata(paginas.map((p) => p.qid), 'claims|sitelinks');
+    if (id !== busquedaId) return;
+    let juegosEncontrados = paginas.filter((p) => ents[p.qid] && idsDe(ents[p.qid], 'P31').includes(Q_VIDEOJUEGO));
+    juegosEncontrados = juegosEncontrados.slice(0, 5);
+
+    // Nombres de géneros, desarrolladores y plataformas
+    const relacionados = new Set();
+    for (const p of juegosEncontrados) {
+      for (const prop of ['P136', 'P178', 'P400']) idsDe(ents[p.qid], prop).forEach((x) => relacionados.add(x));
+    }
+    const nombres = relacionados.size ? await entidadesWikidata([...relacionados], 'labels') : {};
+    if (id !== busquedaId) return;
+
+    const nuevos = juegosEncontrados.map((p) => {
+      const ent = ents[p.qid];
+      const links = ent.sitelinks || {};
+      const sitio = links.eswiki ? { idioma: 'es', titulo: links.eswiki.title } : links.enwiki ? { idioma: 'en', titulo: links.enwiki.title } : null;
+      const lista = (prop, max) => [...new Set(idsDe(ent, prop).map((x) => etiqueta(nombres[x])).filter(Boolean))].slice(0, max);
+      return {
+        img: p.img,
+        titulo: sitio ? sitio.titulo : p.titulo,
+        pagina: sitio,
+        anio: anioDe(ent),
+        genero: lista('P136', 3).join(', '),
+        desarrollador: lista('P178', 3).join(', '),
+        plataformas: lista('P400', 20),
+        descripcion: null
+      };
+    });
+
+    // Al editar, la portada que ya tenía queda como primera opción (sin cambiar datos)
+    const original = editando ? (juegos.find((x) => x.id === editando) || {}).portada : '';
+    if (original && !nuevos.some((c) => c.img === original)) nuevos.unshift({ img: original, original: true, plataformas: [] });
+
+    candidatos = nuevos;
+    indiceCandidato = 0;
+    if (!candidatos.length) {
+      portadaForm = '';
+      pintarPlataformas([]);
+      pintarPortadaForm('No encontré ese juego. Llena los datos a mano.');
+      return;
+    }
+    await aplicarCandidato(id);
   } catch (e) {
     if (id !== busquedaId) return;
-    pintarPortadaForm('No se pudo buscar la portada. Inténtalo de nuevo.');
+    pintarPortadaForm('No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.');
+  }
+}
+
+/* Pone portada e información del candidato actual en el formulario */
+async function aplicarCandidato(id) {
+  const c = candidatos[indiceCandidato];
+  portadaForm = c.img || '';
+  const pos = candidatos.length > 1 ? ` (${indiceCandidato + 1} de ${candidatos.length})` : '';
+
+  if (c.original) {
+    pintarPlataformas([]);
+    pintarPortadaForm('Portada guardada' + pos + '.');
     return;
   }
-  if (id !== busquedaId) return;
 
-  // Al editar, la portada que ya tenía se queda como primera opción
-  const original = editando ? (juegos.find((x) => x.id === editando) || {}).portada : '';
-  if (original && !encontrados.includes(original)) encontrados.unshift(original);
+  ponerAuto('c-anio', c.anio);
+  ponerAuto('c-genero', c.genero);
+  ponerAuto('c-desarrollador', c.desarrollador);
+  pintarPlataformas(c.plataformas);
+  pintarPortadaForm(c.titulo + pos);
 
-  candidatos = encontrados;
-  indiceCandidato = 0;
-  if (candidatos.length) {
-    portadaForm = candidatos[0];
-    pintarPortadaForm(candidatos.length > 1 ? `Portada 1 de ${candidatos.length}.` : 'Portada encontrada.');
-  } else {
-    portadaForm = '';
-    pintarPortadaForm('No encontré portada para ese nombre.');
+  if (c.descripcion === null) {
+    try {
+      c.descripcion = await resumenDe(c);
+    } catch (e) {
+      c.descripcion = '';
+    }
+    if (id !== busquedaId || candidatos[indiceCandidato] !== c) return;
+  }
+  ponerAuto('c-descripcion', c.descripcion);
+}
+
+/* Pone el valor encontrado; si no hay, borra lo que puso otro resultado antes */
+let autollenado = {};
+function ponerAuto(campo, valor) {
+  const el = $(campo);
+  if (valor) {
+    el.value = valor;
+    autollenado[campo] = String(valor);
+  } else if (autollenado[campo] && el.value === autollenado[campo]) {
+    el.value = '';
+    delete autollenado[campo];
+  }
+}
+
+/* Botones para elegir la plataforma entre las encontradas */
+function pintarPlataformas(lista) {
+  const cont = $('plataformas-sugeridas');
+  cont.textContent = '';
+  cont.hidden = !lista.length;
+  for (const p of lista) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = p;
+    if ($('c-plataforma').value === p) b.classList.add('sel');
+    b.addEventListener('click', () => {
+      $('c-plataforma').value = p;
+      cont.querySelectorAll('.chip').forEach((x) => x.classList.toggle('sel', x === b));
+    });
+    cont.appendChild(b);
   }
 }
 
@@ -529,7 +672,8 @@ function programarBusqueda() {
   if (nombre.length < 2) {
     busquedaId++;
     if (!editando) { portadaForm = ''; candidatos = []; }
-    pintarPortadaForm('Escribe el nombre para buscar la portada.');
+    pintarPlataformas([]);
+    pintarPortadaForm('Escribe el nombre para buscar la portada y la información.');
     return;
   }
   temporizadorBusqueda = setTimeout(() => buscarPortadas(nombre), 700);
@@ -538,8 +682,7 @@ function programarBusqueda() {
 function otraPortada() {
   if (candidatos.length < 2) return;
   indiceCandidato = (indiceCandidato + 1) % candidatos.length;
-  portadaForm = candidatos[indiceCandidato];
-  pintarPortadaForm(`Portada ${indiceCandidato + 1} de ${candidatos.length}.`);
+  aplicarCandidato(busquedaId);
 }
 
 function quitarPortada() {

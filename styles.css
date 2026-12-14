@@ -275,3 +275,12 @@ button { cursor: pointer; }
   padding: 6px 14px; font-size: 13px;
 }
 .btn-chico:disabled { opacity: 0.45; }
+
+/* Plataformas sugeridas y descripción */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+.chip {
+  border: 1px solid var(--borde); background: var(--superficie); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; color: var(--texto-2);
+}
+.chip.sel { background: var(--acento); border-color: var(--acento); color: #fff; }
+.ficha-desc { color: var(--texto-2); font-size: 14px; line-height: 1.5; margin: 14px 0 0; }

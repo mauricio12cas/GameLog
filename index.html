@@ -79,6 +79,7 @@
       <div id="ficha-portada" class="ficha-portada"></div>
       <h2 id="ficha-nombre" class="ficha-nombre"></h2>
       <p id="ficha-sub" class="ficha-sub"></p>
+      <p id="ficha-desc" class="ficha-desc" hidden></p>
       <div id="ficha-estados" class="estados" role="radiogroup" aria-label="Estado"></div>
       <div id="ficha-estrellas" class="estrellas" aria-label="Calificación"></div>
       <dl id="ficha-datos" class="datos"></dl>
@@ -96,7 +97,7 @@
       <div class="portada-buscador">
         <div id="form-portada" class="form-portada"></div>
         <div class="portada-acciones">
-          <p id="portada-estado" class="portada-estado">Escribe el nombre para buscar la portada.</p>
+          <p id="portada-estado" class="portada-estado">Escribe el nombre para buscar la portada y la información.</p>
           <div class="portada-botones">
             <button type="button" id="portada-otra" class="btn-chico">Otra</button>
             <button type="button" id="portada-quitar" class="btn-chico">Quitar</button>
@@ -119,8 +120,15 @@
           <input id="c-anio" type="number" inputmode="numeric" min="1970" max="2100">
         </label>
       </div>
+      <div id="plataformas-sugeridas" class="chips" hidden></div>
       <label class="campo">Género
         <input id="c-genero" type="text" autocomplete="off">
+      </label>
+      <label class="campo">Desarrollador
+        <input id="c-desarrollador" type="text" autocomplete="off">
+      </label>
+      <label class="campo">Descripción
+        <textarea id="c-descripcion" rows="4"></textarea>
       </label>
       <div class="fila">
         <label class="campo">Estado

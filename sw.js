@@ -1,5 +1,5 @@
 /* GameLog — service worker: funciona sin conexión y guarda las portadas */
-const VERSION = 'gamelog-v1';
+const VERSION = 'gamelog-v2';
 const CACHE_APP = VERSION + '-app';
 const CACHE_PORTADAS = 'gamelog-portadas';
 const ARCHIVOS = [
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // Búsquedas en Wikipedia: siempre en línea
-  if (url.hostname.endsWith('wikipedia.org')) return;
+  if (url.hostname.endsWith('wikipedia.org') || url.hostname.endsWith('wikidata.org')) return;
 
   // Portadas (Wikimedia): primero la copia guardada
   if (url.hostname === 'upload.wikimedia.org') {
